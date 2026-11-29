@@ -1,0 +1,6 @@
+{
+  "name": "SMART AI",
+  "description": "Premium mobile-first AI assistant prototype featuring 8 specialized tool workspaces, interactive chat history, image understanding demo, and simulated responses.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,15 @@
+{
+  "name": "smart-ai-backend",
+  "version": "1.0.0",
+  "description": "Secure, server-side AI gateway backend for SMART AI (zero-dependency Node.js 20+).",
+  "private": true,
+  "type": "module",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/backend.test.js"
+  }
+}

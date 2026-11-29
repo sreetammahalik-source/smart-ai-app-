@@ -1,0 +1,135 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && !id.matches('.*[/\\\\].*');
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data) || data[field] == null || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidConversation(data, userId) {
+      return data.keys().hasAll(['userId', 'title', 'demoSeeded', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'title', 'toolId', 'demoSeeded', 'createdAt', 'updatedAt'])
+        && data.userId is string
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 120
+        && isValidOptionalString(data, 'toolId', 40)
+        && data.demoSeeded is bool
+        && data.createdAt is timestamp
+        && data.createdAt <= request.time
+        && data.updatedAt is timestamp
+        && data.updatedAt <= request.time;
+    }
+
+    function isValidMessage(data, userId, conversationId) {
+      return data.keys().hasAll([
+          'userId',
+          'conversationId',
+          'role',
+          'text',
+          'timestampLabel',
+          'errorReply',
+          'simulatedReply',
+          'sequenceIndex',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'conversationId',
+          'role',
+          'text',
+          'timestampLabel',
+          'toolId',
+          'attachedImageType',
+          'attachedImageValue',
+          'attachedImageLabel',
+          'errorReply',
+          'retryPrompt',
+          'simulatedReply',
+          'sequenceIndex',
+          'createdAt'
+        ])
+        && data.userId is string
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && data.conversationId is string
+        && data.conversationId == conversationId
+        && data.role in ['USER', 'ASSISTANT']
+        && data.text is string
+        && data.text.size() >= 1
+        && data.text.size() <= 20000
+        && data.timestampLabel is string
+        && data.timestampLabel.size() >= 1
+        && data.timestampLabel.size() <= 32
+        && isValidOptionalString(data, 'toolId', 40)
+        && (!('attachedImageType' in data) || data.attachedImageType == null || data.attachedImageType in ['picked_uri', 'sample_asset'])
+        && isValidOptionalString(data, 'attachedImageValue', 1024)
+        && isValidOptionalString(data, 'attachedImageLabel', 200)
+        && data.errorReply is bool
+        && isValidOptionalString(data, 'retryPrompt', 4000)
+        && data.simulatedReply is bool
+        && data.sequenceIndex is int
+        && data.sequenceIndex >= 0
+        && data.createdAt is timestamp
+        && data.createdAt <= request.time;
+    }
+
+    // ===============================================================
+    // User-Isolated SMART AI Conversations & Messages
+    // ===============================================================
+    match /users/{userId}/conversations/{conversationId} {
+      allow get, list: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && isValidId(conversationId)
+        && isValidConversation(incoming(), userId);
+      allow update: if isOwner(userId)
+        && isValidId(conversationId)
+        && isValidConversation(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().demoSeeded == existing().demoSeeded
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'toolId', 'updatedAt']);
+      allow delete: if isOwner(userId);
+
+      match /messages/{messageId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId)
+          && isValidId(conversationId)
+          && isValidId(messageId)
+          && isValidMessage(incoming(), userId, conversationId);
+        allow update: if false;
+        allow delete: if isOwner(userId);
+      }
+    }
+
+    // Default Deny Everything Else
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">SMART AI</string>
+    <string name="prototype_badge">Prototype • Simulated AI</string>
+    <string name="home_heading">How can I help you today?</string>
+    <string name="home_subheading">Choose a specialized workspace or start a conversation below.</string>
+    <string name="input_placeholder">Message SMART AI…</string>
+    <string name="new_chat">New Chat</string>
+    <string name="chat_history">Chat History</string>
+    <string name="copy_response">Copy response</string>
+    <string name="copied">Copied</string>
+    <string name="menu_cd">Open navigation menu</string>
+    <string name="profile_settings_cd">Profile and settings</string>
+    <string name="send_message_cd">Send message</string>
+    <string name="attach_image_cd">Attach image</string>
+</resources>
